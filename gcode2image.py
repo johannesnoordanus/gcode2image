@@ -11,15 +11,13 @@ from PIL import Image
 from pathlib import Path
 import numpy as np
 
-def ext_check(expected_extension, openner):
+def ext_check(expected_extension, opentype):
     def extension(filename):
-        suffixes = expected_extension.split(',')
-
-        for suffix in suffixes:
+        for suffix in expected_extension:
             if filename.lower().endswith(suffix):
-                return openner(filename)
+                return opentype(filename)
 
-        print(f"Error: unknown file extension '{Path(filename).suffix}', file extension should be one of {suffixes}, exit ...")
+        print(f"Error: CANNOT convert gcode image to this '{Path(filename).suffix}' file type; choose any of the following: {expected_extension}, exit ...")
         sys.exit(1)
     return extension
 
@@ -456,10 +454,13 @@ def main() -> int:
     pixelsize_default = None
     max_laser_power_default = None
 
+    extensions = Image.registered_extensions()
+    output_extensions = sorted([ex for ex, fmt in extensions.items() if fmt in Image.SAVE])
+
     # Define command line argument interface
     parser = argparse.ArgumentParser(description='Convert a gcode file to image.')
-    parser.add_argument('gcode', type=ext_check('.gc,.gcode', argparse.FileType('r')), default = sys.stdin, help='name of gcode file to convert')
-    parser.add_argument('image', type=ext_check('.png,.jpg,.jpeg', argparse.FileType('w')), help='image out')
+    parser.add_argument('gcode', type=ext_check('.gc,.gcode,.gco,.g,.nc,.cnc', argparse.FileType('r')), default = sys.stdin, help='name of gcode file to convert')
+    parser.add_argument('image', type=ext_check(output_extensions, argparse.FileType('w')), nargs="?", help='image out')
     parser.add_argument('--resolution', default=pixelsize_default, metavar=f"<default: {DEFAULT_RESOLUTION}>",
         type=float, help="define image resolution by pixel size (mm^2)")
     parser.add_argument('--maxintensity', default=max_laser_power_default, metavar=f"<default: {DEFAULT_MAX_LASER_POWER}>",
@@ -487,8 +488,9 @@ def main() -> int:
         # show image
         pic.show()
 
-    # write image file (png)
-    pic.save(args.image.name)
+    if args.image is not None:
+        # write image file (png)
+        pic.save(args.image.name)
 
     return 0
 
