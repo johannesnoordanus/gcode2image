@@ -2,7 +2,7 @@
 """
 gcode2image: convert gcode to image.
 """
-__version__ = "2.4.6"
+__version__ = "2.4.7"
 
 import sys
 import re
